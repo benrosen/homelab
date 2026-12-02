@@ -60,3 +60,4 @@ sudo k3s kubectl wait \
 
 # Initialize applications
 bash postgres/init.sh
+bash jellyfin/init.sh
