@@ -58,6 +58,10 @@ sudo k3s kubectl wait \
     --for=create csidriver/driver.longhorn.io \
     --timeout=300s
 
+# Initialize shared media storage
+sudo k3s kubectl apply -f media/kubernetes.yaml
+
 # Initialize applications
 bash postgres/init.sh
+bash samba/init.sh
 bash jellyfin/init.sh

@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: samba
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: samba
+  template:
+    metadata:
+      labels:
+        app: samba
+    spec:
+      containers:
+        - name: samba
+          image: ghcr.io/servercontainers/samba:smbd-only-latest
+          ports:
+            - containerPort: 445
+          env:
+            - name: ACCOUNT_ben
+              valueFrom:
+                secretKeyRef:
+                  name: samba
+                  key: password
+            - name: SAMBA_VOLUME_CONFIG_media
+              value: "[media]; path=/media; valid users=ben; guest ok=no; read only=no; browseable=yes"
+          volumeMounts:
+            - name: media
+              mountPath: /media
+      volumes:
+        - name: media
+          persistentVolumeClaim:
+            claimName: media
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: samba
+spec:
+  type: LoadBalancer
+  selector:
+    app: samba
+  ports:
+    - port: 445
+      targetPort: 445
