@@ -65,3 +65,4 @@ sudo k3s kubectl apply -f media/kubernetes.yaml
 bash postgres/init.sh
 bash samba/init.sh
 bash jellyfin/init.sh
+bash adguard/init.sh
