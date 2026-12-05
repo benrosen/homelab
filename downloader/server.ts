@@ -1,14 +1,29 @@
+import { Readable, Transform } from "node:stream";
 import { access, link, readFile, rm } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { constants, createWriteStream } from "node:fs";
 
-import { Readable } from "node:stream";
 import { createServer } from "node:http";
 import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
 
 const port = 3000;
 const downloadsDirectory = "/downloads";
+
+type DownloadStatus = "connecting" | "downloading" | "completed" | "failed";
+
+interface Download {
+  id: string;
+  url: string;
+  filename: string;
+  status: DownloadStatus;
+  downloadedBytes: number;
+  totalBytes: number | null;
+  speed: number;
+  error: string | null;
+}
+
+const downloads = new Map<string, Download>();
 
 await access(downloadsDirectory, constants.R_OK | constants.W_OK);
 
@@ -67,7 +82,7 @@ function getFilename(url: URL, response: Response): string {
   }
 
   if (plain) {
-    return sanitizeFilename((plain[1] || plain[2]).trim());
+    return sanitizeFilename((plain[1] ?? plain[2]).trim());
   }
 
   const contentType = (response.headers.get("content-type") || "")
@@ -112,8 +127,12 @@ async function finalizeDownload(
   }
 }
 
-async function download(url: URL, id: string) {
-  const temporary = join(downloadsDirectory, `${id}.part`);
+async function download(item: Download) {
+  const url = new URL(item.url);
+
+  const temporary = join(downloadsDirectory, `${item.id}.part`);
+
+  let speedTimer: ReturnType<typeof setInterval> | undefined;
 
   try {
     const response = await fetch(url);
@@ -122,19 +141,69 @@ async function download(url: URL, id: string) {
       throw new Error(`HTTP ${response.status}`);
     }
 
-    const filename = getFilename(url, response);
+    item.filename = getFilename(url, response);
+
+    const contentLength = response.headers.get("content-length");
+
+    const contentEncoding = response.headers.get("content-encoding");
+
+    const length = Number(contentLength);
+
+    item.totalBytes =
+      contentLength !== null &&
+      Number.isSafeInteger(length) &&
+      length >= 0 &&
+      (!contentEncoding || contentEncoding === "identity")
+        ? length
+        : null;
+
+    item.status = "downloading";
+
+    let lastTime = Date.now();
+    let lastBytes = 0;
+
+    speedTimer = setInterval(() => {
+      const now = Date.now();
+      const elapsed = (now - lastTime) / 1000;
+
+      item.speed = (item.downloadedBytes - lastBytes) / elapsed;
+
+      lastBytes = item.downloadedBytes;
+      lastTime = now;
+    }, 1000);
+
+    const progress = new Transform({
+      transform(chunk: Buffer, encoding, callback) {
+        item.downloadedBytes += chunk.length;
+        callback(null, chunk);
+      },
+    });
 
     await pipeline(
       Readable.fromWeb(response.body),
+      progress,
       createWriteStream(temporary, { flags: "wx" }),
     );
 
-    const finalName = await finalizeDownload(temporary, filename);
+    item.filename = await finalizeDownload(temporary, item.filename);
 
-    console.log(`Completed: ${finalName}`);
+    item.status = "completed";
+    item.totalBytes = item.downloadedBytes;
+
+    console.log(`Completed: ${item.filename}`);
   } catch (error) {
-    console.error(`Failed: ${url.href}`, error);
+    item.status = "failed";
+
+    item.error = error instanceof Error ? error.message : String(error);
+
+    console.error(`Failed: ${item.id}`, error);
   } finally {
+    if (speedTimer !== undefined) {
+      clearInterval(speedTimer);
+    }
+
+    item.speed = 0;
+
     await rm(temporary, { force: true }).catch(console.error);
   }
 }
@@ -146,9 +215,21 @@ const server = createServer(async (req, res) => {
 
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
       });
 
       res.end(html);
+      return;
+    }
+
+    if (req.method === "GET" && req.url === "/downloads") {
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
+
+      res.end(JSON.stringify([...downloads.values()].reverse()));
+
       return;
     }
 
@@ -188,7 +269,20 @@ const server = createServer(async (req, res) => {
 
       const id = randomUUID();
 
-      void download(url, id);
+      const item: Download = {
+        id,
+        url: url.href,
+        filename: decode(basename(url.pathname)) || url.hostname,
+        status: "connecting",
+        downloadedBytes: 0,
+        totalBytes: null,
+        speed: 0,
+        error: null,
+      };
+
+      downloads.set(id, item);
+
+      void download(item);
 
       res.writeHead(202, {
         "Content-Type": "application/json",

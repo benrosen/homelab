@@ -5,22 +5,201 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Downloader</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        form {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        input,
+        button {
+            font: inherit;
+            padding: 0.5rem;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        article {
+            padding: 1rem 0;
+            border-bottom: 1px solid #ccc;
+            overflow-wrap: anywhere;
+        }
+
+        article h3 {
+            margin: 0 0 0.5rem;
+            font-size: 1rem;
+        }
+
+        article p {
+            margin: 0.5rem 0;
+        }
+
+        progress {
+            width: 100%;
+            height: 1rem;
+        }
+
+        .details {
+            font-size: 0.85rem;
+            opacity: 0.75;
+        }
+
+        .error {
+            color: #c33;
+        }
+
+        .completed {
+            color: #287a37;
+        }
+
+        #connection-status {
+            font-size: 0.85rem;
+            color: #c33;
+        }
+    </style>
 </head>
 
 <body>
     <h1>Downloader</h1>
 
     <form id="download-form">
-        <input id="url" type="url" placeholder="Download URL" size="60" required>
+        <input id="url" type="url" placeholder="Download URL" required>
         <button type="submit">Download</button>
     </form>
 
-    <p id="status"></p>
+    <p id="message"></p>
+    <p id="connection-status"></p>
+
+    <section id="downloads"></section>
 
     <script>
         const form = document.querySelector("#download-form");
         const input = document.querySelector("#url");
-        const status = document.querySelector("#status");
+        const message = document.querySelector("#message");
+        const container = document.querySelector("#downloads");
+
+        const connectionStatus =
+            document.querySelector("#connection-status");
+
+        const pollInterval = 250;
+
+        function formatBytes(bytes) {
+            const units = ["B", "KB", "MB", "GB", "TB"];
+            let i = 0;
+
+            while (bytes >= 1000 && i < units.length - 1) {
+                bytes /= 1000;
+                i++;
+            }
+
+            return `${bytes.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+        }
+
+        function renderDownload(item) {
+            const article = document.createElement("article");
+
+            const title = document.createElement("h3");
+            title.textContent = item.filename;
+            article.append(title);
+
+            const status = document.createElement("p");
+
+            status.textContent =
+                item.status.charAt(0).toUpperCase() +
+                item.status.slice(1);
+
+            if (item.status === "completed") {
+                status.className = "completed";
+            }
+
+            if (item.status === "failed") {
+                status.className = "error";
+                status.textContent = `Failed: ${item.error}`;
+            }
+
+            article.append(status);
+
+            if (item.status === "downloading") {
+                const progress = document.createElement("progress");
+
+                if (item.totalBytes > 0) {
+                    progress.max = item.totalBytes;
+
+                    progress.value = Math.min(
+                        item.downloadedBytes,
+                        item.totalBytes
+                    );
+                }
+
+                article.append(progress);
+            }
+
+            const details = document.createElement("p");
+            details.className = "details";
+
+            let text = formatBytes(item.downloadedBytes);
+
+            if (
+                item.status === "downloading" &&
+                item.totalBytes > 0
+            ) {
+                const percent = Math.min(
+                    100,
+                    item.downloadedBytes / item.totalBytes * 100
+                );
+
+                text += ` / ${formatBytes(item.totalBytes)}`;
+                text += ` · ${percent.toFixed(1)}%`;
+            }
+
+            if (item.status === "downloading") {
+                text += ` · ${formatBytes(item.speed)}/s`;
+            }
+
+            details.textContent = text;
+            article.append(details);
+
+            return article;
+        }
+
+        async function refreshDownloads() {
+            try {
+                const response = await fetch("/downloads");
+
+                if (!response.ok) {
+                    throw new Error("Could not retrieve downloads");
+                }
+
+                const downloads = await response.json();
+
+                connectionStatus.textContent = "";
+
+                container.replaceChildren(
+                    ...downloads.map(renderDownload)
+                );
+            } catch (error) {
+                connectionStatus.textContent =
+                    "Disconnected. Reconnecting...";
+
+                console.error(error);
+            } finally {
+                setTimeout(refreshDownloads, pollInterval);
+            }
+        }
 
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
@@ -40,12 +219,14 @@
                     throw new Error(await response.text());
                 }
 
-                status.textContent = `Download started: ${input.value}`;
+                message.textContent = "";
                 input.value = "";
             } catch (error) {
-                status.textContent = error.message;
+                message.textContent = error.message;
             }
         });
+
+        refreshDownloads();
     </script>
 </body>
 
