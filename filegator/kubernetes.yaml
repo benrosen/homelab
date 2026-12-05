@@ -132,6 +132,10 @@ spec:
               mountPath: /var/www/filegator/repository/media
             - name: temporary
               mountPath: /var/www/filegator/private/tmp
+            - name: php-config
+              mountPath: /usr/local/etc/php/conf.d/99-filegator.ini
+              subPath: php.ini
+              readOnly: true
       volumes:
         - name: config
           persistentVolumeClaim:
@@ -144,6 +148,9 @@ spec:
             claimName: media
         - name: temporary
           emptyDir: {}
+        - name: php-config
+          configMap:
+            name: filegator-php
 ---
 apiVersion: v1
 kind: Service

@@ -18,6 +18,11 @@ if ! sudo kubectl get secret filegator >/dev/null 2>&1; then
     unset PASSWORD
 fi
 
-sudo kubectl apply -f kubernetes.yaml
+sudo kubectl create configmap filegator-php \
+    --from-file=php.ini \
+    --dry-run=client \
+    -o yaml | sudo kubectl apply -f -
 
+sudo kubectl apply -f kubernetes.yaml
+sudo kubectl rollout restart deployment/filegator
 sudo kubectl rollout status deployment/filegator
