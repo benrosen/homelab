@@ -100,9 +100,14 @@ spec:
               chown -R 1000:1000 /config
               chmod 700 /config
               chmod 600 /config/users.json
+
+              chown 1000:1000 /temporary
+              chmod 700 /temporary
           volumeMounts:
             - name: config
               mountPath: /config
+            - name: temporary
+              mountPath: /temporary
       containers:
         - name: filegator
           image: filegator/filegator:v7
@@ -125,6 +130,8 @@ spec:
               mountPath: /var/www/filegator/repository/downloads
             - name: media
               mountPath: /var/www/filegator/repository/media
+            - name: temporary
+              mountPath: /var/www/filegator/private/tmp
       volumes:
         - name: config
           persistentVolumeClaim:
@@ -135,6 +142,8 @@ spec:
         - name: media
           persistentVolumeClaim:
             claimName: media
+        - name: temporary
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
