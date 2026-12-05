@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: filegator-config
+  name: filegator-v7-config
 spec:
   accessModes:
     - ReadWriteOnce
@@ -27,40 +27,108 @@ spec:
         app: filegator
     spec:
       initContainers:
-        - name: initialize-permissions
-          image: busybox:1.37
-          command:
-            - sh
-            - -c
-            - chown 1000:1000 /data/private && chmod 700 /data/private
-          volumeMounts:
-            - name: config
-              mountPath: /data/private
-      containers:
-        - name: filegator
-          image: filegator/filegator:v8
+        - name: initialize-config
+          image: filegator/filegator:v7
           securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
-          ports:
-            - containerPort: 8080
+            runAsUser: 0
           env:
             - name: FILEGATOR_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: filegator
                   key: password
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+
+              if [ ! -f /config/users.json ]; then
+                cp -a /var/www/filegator/private/. /config/
+
+                php -r '
+                  $path = "/config/users.json";
+
+                  $users = json_decode(
+                    file_get_contents($path . ".blank"),
+                    true,
+                    512,
+                    JSON_THROW_ON_ERROR
+                  );
+
+                  $password = getenv("FILEGATOR_ADMIN_PASSWORD");
+
+                  if (!$password || $password === "admin123") {
+                    throw new Exception("Invalid admin password");
+                  }
+
+                  $found = false;
+
+                  foreach ($users as &$user) {
+                    if ($user["username"] === "admin") {
+                      $user["password"] = password_hash(
+                        $password,
+                        PASSWORD_BCRYPT
+                      );
+                      $found = true;
+                    }
+
+                    if ($user["username"] === "guest") {
+                      $user["permissions"] = "";
+                    }
+                  }
+
+                  unset($user);
+
+                  if (!$found) {
+                    throw new Exception("Admin account not found");
+                  }
+
+                  if (file_put_contents(
+                    $path . ".tmp",
+                    json_encode($users, JSON_PRETTY_PRINT)
+                  ) === false) {
+                    throw new Exception("Cannot write users file");
+                  }
+
+                  if (!rename($path . ".tmp", $path)) {
+                    throw new Exception("Cannot initialize users file");
+                  }
+                '
+              fi
+
+              chown -R 1000:1000 /config
+              chmod 700 /config
+              chmod 600 /config/users.json
           volumeMounts:
             - name: config
-              mountPath: /data/private
+              mountPath: /config
+      containers:
+        - name: filegator
+          image: filegator/filegator:v7
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          ports:
+            - containerPort: 8080
+          env:
+            - name: APACHE_RUN_DIR
+              value: /tmp
+            - name: APACHE_LOCK_DIR
+              value: /tmp
+            - name: APACHE_PID_FILE
+              value: /tmp/apache2.pid
+          volumeMounts:
+            - name: config
+              mountPath: /var/www/filegator/private
             - name: downloads
-              mountPath: /data/repository/downloads
+              mountPath: /var/www/filegator/repository/downloads
             - name: media
-              mountPath: /data/repository/media
+              mountPath: /var/www/filegator/repository/media
       volumes:
         - name: config
           persistentVolumeClaim:
-            claimName: filegator-config
+            claimName: filegator-v7-config
         - name: downloads
           persistentVolumeClaim:
             claimName: downloads
