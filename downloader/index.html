@@ -5,86 +5,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Downloader</title>
-    <style>
-        body {
-            font-family: system-ui, sans-serif;
-            max-width: 800px;
-            margin: 2rem auto;
-            padding: 0 1rem;
-        }
-
-        form {
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        input {
-            flex: 1;
-            min-width: 0;
-        }
-
-        input,
-        button {
-            font: inherit;
-            padding: 0.5rem;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        article {
-            padding: 1rem 0;
-            border-bottom: 1px solid #ccc;
-            overflow-wrap: anywhere;
-        }
-
-        article h3 {
-            margin: 0 0 0.5rem;
-            font-size: 1rem;
-        }
-
-        article p {
-            margin: 0.5rem 0;
-        }
-
-        progress {
-            width: 100%;
-            height: 1rem;
-        }
-
-        .details {
-            font-size: 0.85rem;
-            opacity: 0.75;
-        }
-
-        .error {
-            color: #c33;
-        }
-
-        .completed {
-            color: #287a37;
-        }
-
-        #connection-status {
-            font-size: 0.85rem;
-            color: #c33;
-        }
-    </style>
+    <link rel="stylesheet" href="http://assets.home.arpa/theme.css">
 </head>
 
 <body>
-    <h1>Downloader</h1>
+    <main>
+        <h1>Downloader</h1>
 
-    <form id="download-form">
-        <input id="url" type="url" placeholder="Download URL" required>
-        <button type="submit">Download</button>
-    </form>
+        <form id="download-form" class="row">
+            <input id="url" class="grow" type="url" placeholder="Download URL" required>
+            <button type="submit" class="primary">Download</button>
+        </form>
 
-    <p id="message"></p>
-    <p id="connection-status"></p>
+        <p id="message" class="error"></p>
+        <p id="connection-status" class="error"></p>
 
-    <section id="downloads"></section>
+        <section id="downloads"></section>
+    </main>
 
     <script>
         const form = document.querySelector("#download-form");
@@ -123,7 +60,7 @@
                 item.status.slice(1);
 
             if (item.status === "completed") {
-                status.className = "completed";
+                status.className = "success";
             }
 
             if (item.status === "failed") {
@@ -148,8 +85,7 @@
                 article.append(progress);
             }
 
-            const details = document.createElement("p");
-            details.className = "details";
+            const details = document.createElement("small");
 
             let text = formatBytes(item.downloadedBytes);
 
