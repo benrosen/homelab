@@ -5,54 +5,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Homelab</title>
+    <link rel="stylesheet" href="http://assets.home.arpa/theme.css">
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: system-ui, sans-serif;
-            background: #161616;
-            color: #eee;
-            margin: 0;
-        }
-
-        main {
-            max-width: 800px;
-            margin: 3rem auto;
-            padding: 0 1.5rem;
-        }
-
         ul {
             list-style: none;
             padding: 0;
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 1rem;
+            gap: var(--space-4);
         }
 
-        a {
+        li a {
             display: block;
-            padding: 1.5rem;
-            background: #242424;
-            border: 1px solid #383838;
-            border-radius: 8px;
-            color: inherit;
+            height: 100%;
+            padding: var(--space-5);
+            background: var(--surface);
+            color: var(--foreground);
             text-decoration: none;
         }
 
-        a:hover {
-            background: #303030;
+        li a:hover {
+            border-color: var(--accent);
         }
 
-        a strong {
+        li a strong {
             display: block;
-            margin-bottom: 0.5rem;
-        }
-
-        a span {
-            color: #aaa;
-            font-size: 0.875rem;
+            margin-bottom: var(--space-2);
         }
     </style>
 </head>
@@ -62,33 +40,33 @@
         <h1>Homelab</h1>
         <ul>
             <li>
-                <a href="http://adguard.home.arpa">
+                <a class="card" href="http://adguard.home.arpa">
                     <strong>AdGuard</strong>
-                    <span>DNS and ad blocking</span>
+                    <small>DNS and ad blocking</small>
                 </a>
             </li>
             <li>
-                <a href="http://assets.home.arpa">
+                <a class="card" href="http://assets.home.arpa">
                     <strong>Assets</strong>
-                    <span>Shared application resources</span>
+                    <small>Shared application resources</small>
                 </a>
             </li>
             <li>
-                <a href="http://downloader.home.arpa">
+                <a class="card" href="http://downloader.home.arpa">
                     <strong>Downloader</strong>
-                    <span>Download manager</span>
+                    <small>Download manager</small>
                 </a>
             </li>
             <li>
-                <a href="http://jellyfin.home.arpa">
+                <a class="card" href="http://jellyfin.home.arpa">
                     <strong>Jellyfin</strong>
-                    <span>Media library</span>
+                    <small>Media library</small>
                 </a>
             </li>
             <li>
-                <a href="http://longhorn.home.arpa">
+                <a class="card" href="http://longhorn.home.arpa">
                     <strong>Longhorn</strong>
-                    <span>Persistent storage</span>
+                    <small>Persistent storage</small>
                 </a>
             </li>
         </ul>
