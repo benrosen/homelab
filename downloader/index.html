@@ -46,6 +46,22 @@
             return `${bytes.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
         }
 
+        function formatDuration(seconds) {
+            const minutes = Math.ceil(seconds / 60);
+            const hours = Math.floor(minutes / 60);
+            const remainder = minutes % 60;
+
+            if (seconds < 60) {
+                return `${Math.ceil(seconds)}s`;
+            }
+
+            if (hours === 0) {
+                return `${minutes}m`;
+            }
+
+            return `${hours}h ${remainder}m`;
+        }
+
         function renderDownload(item) {
             const article = document.createElement("article");
 
@@ -108,6 +124,39 @@
 
             details.textContent = text;
             article.append(details);
+
+            if (
+                item.status === "downloading" &&
+                item.totalBytes > 0 &&
+                item.speed > 0
+            ) {
+                const remainingBytes = Math.max(
+                    0,
+                    item.totalBytes - item.downloadedBytes
+                );
+
+                const remainingSeconds = remainingBytes / item.speed;
+
+                const completion = new Date(
+                    Date.now() + remainingSeconds * 1000
+                );
+
+                const completionTime = completion.toLocaleString([], {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit"
+                });
+
+                const estimate = document.createElement("div");
+                estimate.className = "muted";
+
+                estimate.textContent =
+                    `About ${formatDuration(remainingSeconds)} remaining` +
+                    ` · Estimated completion: ${completionTime}`;
+
+                article.append(estimate);
+            }
 
             return article;
         }
