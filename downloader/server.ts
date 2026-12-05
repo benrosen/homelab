@@ -1,5 +1,5 @@
-import { access, readFile, rename, rm } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { access, link, readFile, rm } from "node:fs/promises";
+import { basename, extname, join } from "node:path";
 import { constants, createWriteStream } from "node:fs";
 
 import { Readable } from "node:stream";
@@ -12,9 +12,108 @@ const downloadsDirectory = "/downloads";
 
 await access(downloadsDirectory, constants.R_OK | constants.W_OK);
 
-async function download(url: URL, filename: string) {
-  const destination = join(downloadsDirectory, filename);
-  const temporary = `${destination}.part`;
+const extensions: Record<string, string> = {
+  "text/html": ".html",
+  "text/plain": ".txt",
+  "text/csv": ".csv",
+  "application/json": ".json",
+  "application/pdf": ".pdf",
+  "application/zip": ".zip",
+  "application/x-zip-compressed": ".zip",
+  "application/gzip": ".gz",
+  "video/mp4": ".mp4",
+  "video/webm": ".webm",
+  "audio/mpeg": ".mp3",
+  "audio/flac": ".flac",
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+};
+
+function decode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function sanitizeFilename(value: string): string {
+  let filename = value
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
+    .replace(/^[.\s]+|[.\s]+$/g, "");
+
+  while (Buffer.byteLength(filename) > 200) {
+    filename = Array.from(filename).slice(0, -1).join("");
+  }
+
+  return filename || "download";
+}
+
+function getFilename(url: URL, response: Response): string {
+  const disposition = response.headers.get("content-disposition") || "";
+
+  const encoded = disposition.match(
+    /(?:^|;)\s*filename\*\s*=\s*UTF-8'[^']*'([^;]+)/i,
+  );
+
+  const plain = disposition.match(
+    /(?:^|;)\s*filename\s*=\s*(?:"([^"]*)"|([^;]+))/i,
+  );
+
+  if (encoded) {
+    return sanitizeFilename(decode(encoded[1].trim()));
+  }
+
+  if (plain) {
+    return sanitizeFilename((plain[1] || plain[2]).trim());
+  }
+
+  const contentType = (response.headers.get("content-type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+
+  const extension = extensions[contentType] || "";
+
+  const urlFilename = url.pathname.endsWith("/")
+    ? ""
+    : decode(basename(url.pathname));
+
+  if (urlFilename) {
+    return sanitizeFilename(
+      urlFilename + (extname(urlFilename) ? "" : extension),
+    );
+  }
+
+  return sanitizeFilename(url.hostname + extension);
+}
+
+async function finalizeDownload(
+  temporary: string,
+  filename: string,
+): Promise<string> {
+  const extension = extname(filename);
+  const stem = basename(filename, extension);
+
+  for (let i = 0; ; i++) {
+    const candidate = i === 0 ? filename : `${stem} (${i})${extension}`;
+
+    try {
+      await link(temporary, join(downloadsDirectory, candidate));
+
+      return candidate;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+        throw error;
+      }
+    }
+  }
+}
+
+async function download(url: URL, id: string) {
+  const temporary = join(downloadsDirectory, `${id}.part`);
 
   try {
     const response = await fetch(url);
@@ -23,17 +122,20 @@ async function download(url: URL, filename: string) {
       throw new Error(`HTTP ${response.status}`);
     }
 
+    const filename = getFilename(url, response);
+
     await pipeline(
       Readable.fromWeb(response.body),
       createWriteStream(temporary, { flags: "wx" }),
     );
 
-    await rename(temporary, destination);
+    const finalName = await finalizeDownload(temporary, filename);
 
-    console.log(`Completed: ${filename}`);
+    console.log(`Completed: ${finalName}`);
   } catch (error) {
+    console.error(`Failed: ${url.href}`, error);
+  } finally {
     await rm(temporary, { force: true }).catch(console.error);
-    console.error(`Failed: ${filename}`, error);
   }
 }
 
@@ -84,20 +186,15 @@ const server = createServer(async (req, res) => {
         return;
       }
 
-      const originalName = basename(url.pathname).replace(
-        /[^a-zA-Z0-9._-]/g,
-        "_",
-      );
+      const id = randomUUID();
 
-      const filename = `${randomUUID()}-${originalName || "download"}`;
-
-      void download(url, filename);
+      void download(url, id);
 
       res.writeHead(202, {
         "Content-Type": "application/json",
       });
 
-      res.end(JSON.stringify({ filename }));
+      res.end(JSON.stringify({ id }));
       return;
     }
 

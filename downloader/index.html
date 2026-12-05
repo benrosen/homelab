@@ -40,9 +40,7 @@
                     throw new Error(await response.text());
                 }
 
-                const { filename } = await response.json();
-
-                status.textContent = `Started: ${filename}`;
+                status.textContent = `Download started: ${input.value}`;
                 input.value = "";
             } catch (error) {
                 status.textContent = error.message;
