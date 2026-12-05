@@ -61,6 +61,9 @@ sudo k3s kubectl wait \
 # Initialize shared media storage
 sudo k3s kubectl apply -f media/kubernetes.yaml
 
+# Initialize downloads storage
+sudo k3s kubectl apply -f downloads/kubernetes.yaml
+
 # Initialize applications
 bash postgres/init.sh
 bash samba/init.sh
