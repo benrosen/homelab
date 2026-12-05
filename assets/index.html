@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Assets</title>
+    <link rel="stylesheet" href="/theme.css">
+</head>
+
+<body>
+    <main>
+        <h1>Assets</h1>
+        <p class="muted">Shared application resources</p>
+
+        <section>
+            <h2>Resources</h2>
+            <a href="/theme.css">theme.css</a>
+        </section>
+
+        <section>
+            <h2>Typography</h2>
+            <h1>Heading 1</h1>
+            <h2>Heading 2</h2>
+            <h3>Heading 3</h3>
+            <h4>Heading 4</h4>
+            <p>Body text with a <a href="#">link</a>.</p>
+            <p class="muted">Secondary text</p>
+            <small>Small text</small>
+        </section>
+
+        <section>
+            <h2>Buttons</h2>
+            <div class="row">
+                <button>Default</button>
+                <button class="primary">Primary</button>
+                <button disabled>Disabled</button>
+            </div>
+        </section>
+
+        <section>
+            <h2>Forms</h2>
+            <form class="row">
+                <input class="grow" type="url" placeholder="Enter a URL">
+                <button type="button" class="primary">
+                    Submit
+                </button>
+            </form>
+
+            <div class="stack">
+                <label>
+                    <input type="checkbox" checked>
+                    Enabled
+                </label>
+
+                <select>
+                    <option>Option 1</option>
+                    <option>Option 2</option>
+                </select>
+
+                <textarea placeholder="Enter text"></textarea>
+            </div>
+        </section>
+
+        <section>
+            <h2>Status</h2>
+            <p class="success">Completed successfully</p>
+            <p class="warning">Warning</p>
+            <p class="error">An error occurred</p>
+        </section>
+
+        <section>
+            <h2>Progress</h2>
+            <article>
+                <h3>archive.zip</h3>
+                <progress value="65" max="100"></progress>
+                <small>65% · 8.4 MB/s</small>
+            </article>
+            <article>
+                <h3>Unknown file size</h3>
+                <progress></progress>
+            </article>
+        </section>
+
+        <section>
+            <h2>Tables</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Application</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Downloader</td>
+                        <td class="success">Running</td>
+                    </tr>
+                    <tr>
+                        <td>Deployer</td>
+                        <td class="muted">Not installed</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Cards</h2>
+            <div class="card">
+                <h3>Example card</h3>
+                <p>A reusable content container.</p>
+                <button>Open</button>
+            </div>
+        </section>
+
+        <section>
+            <h2>Code</h2>
+            <pre><code>sudo kubectl get pods</code></pre>
+        </section>
+    </main>
+</body>
+
+</html>
