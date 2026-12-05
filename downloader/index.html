@@ -9,7 +9,46 @@
 
 <body>
     <h1>Downloader</h1>
-    <p>Hello, world!</p>
+
+    <form id="download-form">
+        <input id="url" type="url" placeholder="Download URL" size="60" required>
+        <button type="submit">Download</button>
+    </form>
+
+    <p id="status"></p>
+
+    <script>
+        const form = document.querySelector("#download-form");
+        const input = document.querySelector("#url");
+        const status = document.querySelector("#status");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            try {
+                const response = await fetch("/downloads", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        url: input.value
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(await response.text());
+                }
+
+                const { filename } = await response.json();
+
+                status.textContent = `Started: ${filename}`;
+                input.value = "";
+            } catch (error) {
+                status.textContent = error.message;
+            }
+        });
+    </script>
 </body>
 
 </html>
