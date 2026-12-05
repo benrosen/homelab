@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: downloader
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: downloader
+  template:
+    metadata:
+      labels:
+        app: downloader
+    spec:
+      containers:
+        - name: downloader
+          image: node:24-bookworm-slim
+          command: ["node", "/app/server.ts"]
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          ports:
+            - containerPort: 3000
+          volumeMounts:
+            - name: application
+              mountPath: /app
+              readOnly: true
+            - name: downloads
+              mountPath: /downloads
+      volumes:
+        - name: application
+          configMap:
+            name: downloader-content
+        - name: downloads
+          persistentVolumeClaim:
+            claimName: downloads
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: downloader
+spec:
+  selector:
+    app: downloader
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: downloader
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: downloader.home.arpa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: downloader
+                port:
+                  number: 80

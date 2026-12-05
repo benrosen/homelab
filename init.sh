@@ -70,3 +70,4 @@ bash samba/init.sh
 bash jellyfin/init.sh
 bash adguard/init.sh
 bash dashboard/init.sh
+bash downloader/init.sh
