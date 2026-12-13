@@ -197,9 +197,6 @@ initialize_storage() {
 initialize_applications() {
     echo "Initializing applications..."
 
-    bash loki/init.sh
-    bash alloy/init.sh
-    bash grafana/init.sh
     bash adguard/init.sh
     bash assets/init.sh
     bash postgres/init.sh
@@ -208,6 +205,13 @@ initialize_applications() {
     bash samba/init.sh
     bash jellyfin/init.sh
     bash downloader/init.sh
+
+    bash loki/init.sh
+    bash alloy/init.sh
+    bash node-exporter/init.sh
+    bash prometheus/init.sh
+    bash grafana/init.sh
+
     bash dashboard/init.sh
 }
 

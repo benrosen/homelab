@@ -5,6 +5,10 @@ resources:
   - kubernetes.yaml
 
 configMapGenerator:
-  - name: alloy-config
+  - name: alloy-node-config
     files:
-      - config.alloy
+      - node.alloy
+
+  - name: alloy-cluster-config
+    files:
+      - cluster.alloy
