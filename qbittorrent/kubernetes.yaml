@@ -179,7 +179,7 @@ spec:
                 esac
 
                 if curl -fsS --max-time 5 \
-                  -H 'Referer: http://localhost:8080' \
+                  -H 'Referer: http://127.0.0.1:8080' \
                   --data-urlencode "json={\"listen_port\":$PORT,\"current_network_interface\":\"tun0\",\"random_port\":false,\"upnp\":false}" \
                   http://127.0.0.1:8080/api/v2/app/setPreferences \
                   >/dev/null; then
