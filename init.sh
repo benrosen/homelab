@@ -197,6 +197,9 @@ initialize_storage() {
 initialize_applications() {
     echo "Initializing applications..."
 
+    bash loki/init.sh
+    bash alloy/init.sh
+    bash grafana/init.sh
     bash adguard/init.sh
     bash assets/init.sh
     bash postgres/init.sh
