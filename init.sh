@@ -68,6 +68,7 @@ sudo k3s kubectl apply -f downloads/kubernetes.yaml
 bash adguard/init.sh
 bash assets/init.sh
 bash postgres/init.sh
+bash adminer/init.sh
 bash filegator/init.sh
 bash samba/init.sh
 bash jellyfin/init.sh
