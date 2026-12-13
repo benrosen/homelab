@@ -37,6 +37,8 @@ spec:
               readOnly: true
             - name: cache
               mountPath: /cache
+      nodeSelector:
+        kubernetes.io/hostname: mini-1
       volumes:
         - name: config
           persistentVolumeClaim:

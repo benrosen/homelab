@@ -50,6 +50,8 @@ spec:
               mountPath: /media
             - name: downloads
               mountPath: /downloads
+      nodeSelector:
+        kubernetes.io/hostname: mini-1
       volumes:
         - name: media
           persistentVolumeClaim:

@@ -29,6 +29,8 @@ spec:
               readOnly: true
             - name: downloads
               mountPath: /downloads
+      nodeSelector:
+        kubernetes.io/hostname: mini-1
       volumes:
         - name: application
           configMap:

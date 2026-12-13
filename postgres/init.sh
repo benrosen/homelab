@@ -4,15 +4,19 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-# Initialize credentials if they don't already exist
-if [[ -z "$(sudo k3s kubectl get secret postgres \
-    --ignore-not-found -o name)" ]]; then
+SECRET="$(sudo k3s kubectl get secret postgres \
+    --ignore-not-found -o name)"
 
-    read -rs -p "PostgreSQL password: " PASSWORD
-    echo
+if [[ -z "$SECRET" ]]; then
+    PASSWORD="${POSTGRES_PASSWORD:-}"
+
+    if [[ -z "$PASSWORD" && -t 0 ]]; then
+        read -rsp "PostgreSQL password: " PASSWORD
+        echo
+    fi
 
     if [[ -z "$PASSWORD" ]]; then
-        echo "Password cannot be empty." >&2
+        echo "POSTGRES_PASSWORD required." >&2
         exit 1
     fi
 
@@ -22,9 +26,7 @@ if [[ -z "$(sudo k3s kubectl get secret postgres \
     unset PASSWORD
 fi
 
-# Apply Kubernetes configuration
 sudo k3s kubectl apply -f kubernetes.yaml
 
-# Wait for PostgreSQL to become ready
 sudo k3s kubectl rollout status statefulset/postgres \
     --timeout=300s

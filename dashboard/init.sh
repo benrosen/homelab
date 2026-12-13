@@ -4,12 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-sudo kubectl create configmap dashboard-content \
-    --from-file=index.html \
-    --dry-run=client -o yaml |
-    sudo kubectl apply -f -
+sudo k3s kubectl apply -k .
 
-sudo kubectl apply -f kubernetes.yaml
-
-sudo kubectl rollout status deployment/dashboard \
-    --timeout=120s
+sudo k3s kubectl rollout status deployment/dashboard \
+    --timeout=300s
