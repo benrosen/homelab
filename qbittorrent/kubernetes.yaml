@@ -39,7 +39,7 @@ spec:
 
       initContainers:
         - name: gluetun
-          image: qmcgaw/gluetun:v3.41.4-rc2
+          image: qmcgaw/gluetun:3.41.4-rc2
           restartPolicy: Always
           securityContext:
             capabilities:
