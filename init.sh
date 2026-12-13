@@ -205,6 +205,7 @@ initialize_applications() {
     bash samba/init.sh
     bash jellyfin/init.sh
     bash downloader/init.sh
+    bash qbittorrent/init.sh
 
     bash loki/init.sh
     bash alloy/init.sh
