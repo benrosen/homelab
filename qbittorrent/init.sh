@@ -19,6 +19,18 @@ if [[ -z "$SECRET" ]]; then
         --from-file=wg0.conf="$CONFIG"
 fi
 
+SECRET="$(sudo k3s kubectl get secret gluetun-auth \
+    --ignore-not-found -o name)"
+
+if [[ -z "$SECRET" ]]; then
+    API_KEY="$(openssl rand -hex 32)"
+
+    sudo k3s kubectl create secret generic gluetun-auth \
+        --from-literal=api-key="$API_KEY"
+
+    unset API_KEY
+fi
+
 sudo k3s kubectl apply -f kubernetes.yaml
 
 sudo k3s kubectl rollout status deployment/qbittorrent \

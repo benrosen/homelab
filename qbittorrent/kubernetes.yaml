@@ -44,6 +44,15 @@ spec:
               value: "on"
             - name: TZ
               value: America/New_York
+            - name: GLUETUN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gluetun-auth
+                  key: api-key
+            - name: HTTP_CONTROL_SERVER_ADDRESS
+              value: "127.0.0.1:8000"
+            - name: HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE
+              value: '{"auth":"apikey","apikey":"$(GLUETUN_API_KEY)"}'
           resources:
             requests:
               cpu: 50m
