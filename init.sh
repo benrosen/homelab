@@ -190,8 +190,12 @@ initialize_storage() {
         --for=create csidriver/driver.longhorn.io \
         --timeout=300s
 
-    sudo k3s kubectl apply -f media/kubernetes.yaml
-    sudo k3s kubectl apply -f downloads/kubernetes.yaml
+    bash audiobooks/init.sh
+    bash books/init.sh
+    bash downloads/init.sh
+    bash movies/init.sh
+    bash music/init.sh
+    bash shows/init.sh
 }
 
 initialize_applications() {
