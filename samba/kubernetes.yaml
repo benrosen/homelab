@@ -24,31 +24,31 @@ spec:
               set -e
 
               chown 1000:1000 \
-                /media/shows \
-                /media/movies \
-                /media/music \
-                /media/audiobooks \
-                /media/books \
+                /shares/media/shows \
+                /shares/media/movies \
+                /shares/media/music \
+                /shares/media/audiobooks \
+                /shares/media/books \
                 /downloads
 
               chmod 755 \
-                /media/shows \
-                /media/movies \
-                /media/music \
-                /media/audiobooks \
-                /media/books \
+                /shares/media/shows \
+                /shares/media/movies \
+                /shares/media/music \
+                /shares/media/audiobooks \
+                /shares/media/books \
                 /downloads
           volumeMounts:
             - name: media-shows
-              mountPath: /media/shows
+              mountPath: /shares/media/shows
             - name: media-movies
-              mountPath: /media/movies
+              mountPath: /shares/media/movies
             - name: media-music
-              mountPath: /media/music
+              mountPath: /shares/media/music
             - name: media-audiobooks
-              mountPath: /media/audiobooks
+              mountPath: /shares/media/audiobooks
             - name: media-books
-              mountPath: /media/books
+              mountPath: /shares/media/books
             - name: downloads
               mountPath: /downloads
       containers:
@@ -65,20 +65,20 @@ spec:
                   name: samba
                   key: password
             - name: SAMBA_VOLUME_CONFIG_media
-              value: "[media]; path=/media; valid users=ben; guest ok=no; read only=no; browseable=yes"
+              value: "[media]; path=/shares/media; valid users=ben; guest ok=no; read only=no; browseable=yes"
             - name: SAMBA_VOLUME_CONFIG_downloads
               value: "[downloads]; path=/downloads; valid users=ben; guest ok=no; read only=no; browseable=yes"
           volumeMounts:
             - name: media-shows
-              mountPath: /media/shows
+              mountPath: /shares/media/shows
             - name: media-movies
-              mountPath: /media/movies
+              mountPath: /shares/media/movies
             - name: media-music
-              mountPath: /media/music
+              mountPath: /shares/media/music
             - name: media-audiobooks
-              mountPath: /media/audiobooks
+              mountPath: /shares/media/audiobooks
             - name: media-books
-              mountPath: /media/books
+              mountPath: /shares/media/books
             - name: downloads
               mountPath: /downloads
       nodeSelector:
