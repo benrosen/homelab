@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -31,4 +30,4 @@ sudo k3s kubectl apply -k .
 sudo k3s kubectl rollout status deployment/filegator \
     --timeout=300s
 
-bash longhorn/set-replicas.sh filegator-v7-config 2
+bash ../longhorn/set-replicas.sh filegator-v7-config 2
