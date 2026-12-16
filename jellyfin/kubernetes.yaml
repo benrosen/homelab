@@ -32,20 +32,20 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-            - name: media-shows
-              mountPath: /media/shows
+            - name: shows
+              mountPath: /shows
               readOnly: true
-            - name: media-movies
-              mountPath: /media/movies
+            - name: movies
+              mountPath: /movies
               readOnly: true
-            - name: media-music
-              mountPath: /media/music
+            - name: music
+              mountPath: /music
               readOnly: true
-            - name: media-audiobooks
-              mountPath: /media/audiobooks
+            - name: audiobooks
+              mountPath: /audiobooks
               readOnly: true
-            - name: media-books
-              mountPath: /media/books
+            - name: books
+              mountPath: /books
               readOnly: true
             - name: cache
               mountPath: /cache
@@ -55,21 +55,21 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: jellyfin-config
-        - name: media-shows
+        - name: shows
           persistentVolumeClaim:
-            claimName: media-shows
-        - name: media-movies
+            claimName: shows
+        - name: movies
           persistentVolumeClaim:
-            claimName: media-movies
-        - name: media-music
+            claimName: movies
+        - name: music
           persistentVolumeClaim:
-            claimName: media-music
-        - name: media-audiobooks
+            claimName: music
+        - name: audiobooks
           persistentVolumeClaim:
-            claimName: media-audiobooks
-        - name: media-books
+            claimName: audiobooks
+        - name: books
           persistentVolumeClaim:
-            claimName: media-books
+            claimName: books
         - name: cache
           emptyDir: {}
 ---

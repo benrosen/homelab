@@ -126,16 +126,16 @@ spec:
               mountPath: /var/www/filegator/private
             - name: downloads
               mountPath: /var/www/filegator/repository/downloads
-            - name: media-shows
-              mountPath: /var/www/filegator/repository/media/shows
-            - name: media-movies
-              mountPath: /var/www/filegator/repository/media/movies
-            - name: media-music
-              mountPath: /var/www/filegator/repository/media/music
-            - name: media-audiobooks
-              mountPath: /var/www/filegator/repository/media/audiobooks
-            - name: media-books
-              mountPath: /var/www/filegator/repository/media/books
+            - name: shows
+              mountPath: /var/www/filegator/repository/shows
+            - name: movies
+              mountPath: /var/www/filegator/repository/movies
+            - name: music
+              mountPath: /var/www/filegator/repository/music
+            - name: audiobooks
+              mountPath: /var/www/filegator/repository/audiobooks
+            - name: books
+              mountPath: /var/www/filegator/repository/books
             - name: temporary
               mountPath: /var/www/filegator/private/tmp
             - name: php-config
@@ -151,21 +151,21 @@ spec:
         - name: downloads
           persistentVolumeClaim:
             claimName: downloads
-        - name: media-shows
+        - name: shows
           persistentVolumeClaim:
-            claimName: media-shows
-        - name: media-movies
+            claimName: shows
+        - name: movies
           persistentVolumeClaim:
-            claimName: media-movies
-        - name: media-music
+            claimName: movies
+        - name: music
           persistentVolumeClaim:
-            claimName: media-music
-        - name: media-audiobooks
+            claimName: music
+        - name: audiobooks
           persistentVolumeClaim:
-            claimName: media-audiobooks
-        - name: media-books
+            claimName: audiobooks
+        - name: books
           persistentVolumeClaim:
-            claimName: media-books
+            claimName: books
         - name: temporary
           emptyDir: {}
         - name: php-config
