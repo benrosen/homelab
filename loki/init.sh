@@ -8,3 +8,5 @@ sudo k3s kubectl apply -k .
 
 sudo k3s kubectl rollout status deployment/loki \
     --timeout=300s
+
+bash longhorn/set-replicas.sh loki-data 2

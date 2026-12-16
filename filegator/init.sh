@@ -30,3 +30,5 @@ sudo k3s kubectl apply -k .
 
 sudo k3s kubectl rollout status deployment/filegator \
     --timeout=300s
+
+bash longhorn/set-replicas.sh filegator-v7-config 2

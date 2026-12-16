@@ -30,3 +30,5 @@ sudo k3s kubectl apply -f kubernetes.yaml
 
 sudo k3s kubectl rollout status statefulset/postgres \
     --timeout=300s
+
+bash longhorn/set-replicas.sh postgres-data 2
