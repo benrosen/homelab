@@ -48,7 +48,6 @@ spec:
 
                 php -r '
                   $path = "/config/users.json";
-
                   $users = json_decode(
                     file_get_contents($path . ".blank"),
                     true,
@@ -100,7 +99,6 @@ spec:
               chown -R 1000:1000 /config
               chmod 700 /config
               chmod 600 /config/users.json
-
               chown 1000:1000 /temporary
               chmod 700 /temporary
           volumeMounts:
@@ -128,8 +126,16 @@ spec:
               mountPath: /var/www/filegator/private
             - name: downloads
               mountPath: /var/www/filegator/repository/downloads
-            - name: media
-              mountPath: /var/www/filegator/repository/media
+            - name: media-shows
+              mountPath: /var/www/filegator/repository/media/shows
+            - name: media-movies
+              mountPath: /var/www/filegator/repository/media/movies
+            - name: media-music
+              mountPath: /var/www/filegator/repository/media/music
+            - name: media-audiobooks
+              mountPath: /var/www/filegator/repository/media/audiobooks
+            - name: media-books
+              mountPath: /var/www/filegator/repository/media/books
             - name: temporary
               mountPath: /var/www/filegator/private/tmp
             - name: php-config
@@ -145,9 +151,21 @@ spec:
         - name: downloads
           persistentVolumeClaim:
             claimName: downloads
-        - name: media
+        - name: media-shows
           persistentVolumeClaim:
-            claimName: media
+            claimName: media-shows
+        - name: media-movies
+          persistentVolumeClaim:
+            claimName: media-movies
+        - name: media-music
+          persistentVolumeClaim:
+            claimName: media-music
+        - name: media-audiobooks
+          persistentVolumeClaim:
+            claimName: media-audiobooks
+        - name: media-books
+          persistentVolumeClaim:
+            claimName: media-books
         - name: temporary
           emptyDir: {}
         - name: php-config

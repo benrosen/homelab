@@ -21,11 +21,34 @@ spec:
             - sh
             - -c
             - |
-              chown 1000:1000 /media /downloads &&
-              chmod 755 /media /downloads
+              set -e
+
+              chown 1000:1000 \
+                /media/shows \
+                /media/movies \
+                /media/music \
+                /media/audiobooks \
+                /media/books \
+                /downloads
+
+              chmod 755 \
+                /media/shows \
+                /media/movies \
+                /media/music \
+                /media/audiobooks \
+                /media/books \
+                /downloads
           volumeMounts:
-            - name: media
-              mountPath: /media
+            - name: media-shows
+              mountPath: /media/shows
+            - name: media-movies
+              mountPath: /media/movies
+            - name: media-music
+              mountPath: /media/music
+            - name: media-audiobooks
+              mountPath: /media/audiobooks
+            - name: media-books
+              mountPath: /media/books
             - name: downloads
               mountPath: /downloads
       containers:
@@ -46,16 +69,36 @@ spec:
             - name: SAMBA_VOLUME_CONFIG_downloads
               value: "[downloads]; path=/downloads; valid users=ben; guest ok=no; read only=no; browseable=yes"
           volumeMounts:
-            - name: media
-              mountPath: /media
+            - name: media-shows
+              mountPath: /media/shows
+            - name: media-movies
+              mountPath: /media/movies
+            - name: media-music
+              mountPath: /media/music
+            - name: media-audiobooks
+              mountPath: /media/audiobooks
+            - name: media-books
+              mountPath: /media/books
             - name: downloads
               mountPath: /downloads
       nodeSelector:
         kubernetes.io/hostname: mini-1
       volumes:
-        - name: media
+        - name: media-shows
           persistentVolumeClaim:
-            claimName: media
+            claimName: media-shows
+        - name: media-movies
+          persistentVolumeClaim:
+            claimName: media-movies
+        - name: media-music
+          persistentVolumeClaim:
+            claimName: media-music
+        - name: media-audiobooks
+          persistentVolumeClaim:
+            claimName: media-audiobooks
+        - name: media-books
+          persistentVolumeClaim:
+            claimName: media-books
         - name: downloads
           persistentVolumeClaim:
             claimName: downloads
