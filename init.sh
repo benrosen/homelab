@@ -52,7 +52,17 @@ initialize_node() {
         open-iscsi \
         nfs-common \
         smartmontools \
-        cryptsetup
+        cryptsetup \
+        procps
+
+    echo "Configuring kernel limits..."
+
+    sudo tee /etc/sysctl.d/99-homelab.conf >/dev/null <<'EOF'
+fs.inotify.max_user_instances = 1024
+fs.inotify.max_user_watches = 524288
+EOF
+
+    sudo /usr/sbin/sysctl -p /etc/sysctl.d/99-homelab.conf
 
     printf 'iscsi_tcp\ndm_crypt\n' | \
         sudo tee /etc/modules-load.d/longhorn.conf >/dev/null
