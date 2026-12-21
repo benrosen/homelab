@@ -41,7 +41,7 @@ spec:
             - name: TZ
               value: America/New_York
             - name: BASE_URL
-              value: http://mealie.home.arpa
+              value: http://mealie.rosen.zone
             - name: DB_ENGINE
               value: postgres
             - name: POSTGRES_SERVER
@@ -92,10 +92,13 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: mealie
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
 spec:
   ingressClassName: traefik
   rules:
-    - host: mealie.home.arpa
+    - host: mealie.rosen.zone
       http:
         paths:
           - path: /
