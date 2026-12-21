@@ -206,10 +206,11 @@ initialize_kubernetes() {
 
 initialize_networking() {
     echo "Initializing networking..."
-    
+
     bash metallb/init.sh
     bash cert-manager/init.sh
     bash traefik/init.sh
+    bash tailscale/init.sh
 }
 
 initialize_storage() {
