@@ -7045,7 +7045,7 @@ spec:
                     - name: CLIENT_SECRET_FILE
                       value: /oauth/client_secret
                     - name: PROXY_IMAGE
-                      value: tailscale/tailscale:v1.106.7
+                      value: tailscale/tailscale:v1.106.6
                     - name: PROXY_TAGS
                       value: tag:k8s
                     - name: APISERVER_PROXY
@@ -7062,7 +7062,7 @@ spec:
                             fieldPath: metadata.uid
                     - name: OPERATOR_SHARED_ACME_ACCOUNT_KEY
                       value: "false"
-                  image: tailscale/k8s-operator:v1.106.7
+                  image: tailscale/k8s-operator:v1.106.6
                   imagePullPolicy: Always
                   name: operator
                   volumeMounts:
