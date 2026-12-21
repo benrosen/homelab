@@ -209,6 +209,7 @@ initialize_networking() {
 
     bash metallb/init.sh
     bash traefik/init.sh
+    bash cert-manager/init.sh
 }
 
 initialize_storage() {
