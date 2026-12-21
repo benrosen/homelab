@@ -1,0 +1,12 @@
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: homelab
+spec:
+  hostname: homelab
+  tags:
+    - tag:k8s
+  subnetRouter:
+    advertiseRoutes:
+      - "192.168.1.32/32"
+      - "192.168.1.33/32"
