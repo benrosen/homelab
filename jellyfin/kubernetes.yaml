@@ -88,11 +88,14 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
   name: jellyfin
 spec:
   ingressClassName: traefik
   rules:
-    - host: jellyfin.home.arpa
+    - host: jellyfin.rosen.zone
       http:
         paths:
           - path: /

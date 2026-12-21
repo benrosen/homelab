@@ -91,11 +91,14 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
   name: adguard
 spec:
   ingressClassName: traefik
   rules:
-    - host: adguard.home.arpa
+    - host: adguard.rosen.zone
       http:
         paths:
           - path: /

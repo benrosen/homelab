@@ -22,12 +22,15 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
   name: longhorn
   namespace: longhorn-system
 spec:
   ingressClassName: traefik
   rules:
-    - host: longhorn.home.arpa
+    - host: longhorn.rosen.zone
       http:
         paths:
           - path: /

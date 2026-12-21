@@ -35,11 +35,14 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
   name: adminer
 spec:
   ingressClassName: traefik
   rules:
-    - host: adminer.home.arpa
+    - host: adminer.rosen.zone
       http:
         paths:
           - path: /

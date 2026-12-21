@@ -42,7 +42,7 @@ spec:
                   name: grafana
                   key: password
             - name: GF_SERVER_ROOT_URL
-              value: http://grafana.home.arpa
+              value: https://grafana.rosen.zone
             - name: GF_ANALYTICS_REPORTING_ENABLED
               value: "false"
             - name: GF_ANALYTICS_CHECK_FOR_UPDATES
@@ -87,11 +87,14 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
   name: grafana
 spec:
   ingressClassName: traefik
   rules:
-    - host: grafana.home.arpa
+    - host: grafana.rosen.zone
       http:
         paths:
           - path: /

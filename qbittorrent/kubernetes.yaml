@@ -132,7 +132,7 @@ spec:
               WebUI\Port=8080
               WebUI\LocalHostAuth=false
               WebUI\AuthSubnetWhitelistEnabled=false
-              WebUI\ServerDomains=qbittorrent.home.arpa;localhost;127.0.0.1
+              WebUI\ServerDomains=qbittorrent.rosen.zone;localhost;127.0.0.1
               EOF
               fi
 
@@ -283,11 +283,14 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
   name: qbittorrent
 spec:
   ingressClassName: traefik
   rules:
-    - host: qbittorrent.home.arpa
+    - host: qbittorrent.rosen.zone
       http:
         paths:
           - path: /
@@ -301,11 +304,14 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
   name: prowlarr
 spec:
   ingressClassName: traefik
   rules:
-    - host: prowlarr.home.arpa
+    - host: prowlarr.rosen.zone
       http:
         paths:
           - path: /

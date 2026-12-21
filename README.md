@@ -33,7 +33,7 @@ Developers use Git. Merges trigger deployments.
 
 ```text
 hostname        e.g. mini-0, mini-1, etc.
-domain          home.arpa
+domain          rosen.zone
 root password   <leave blank>
 username        ben
 password        <contact ben for password>
