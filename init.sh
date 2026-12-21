@@ -74,6 +74,34 @@ EOF
     sudo systemctl enable --now iscsid
 }
 
+configure_kubernetes_server() {
+    echo "Configuring Kubernetes server..."
+
+    local source="k3s/config.yaml"
+    local destination="/etc/rancher/k3s/config.yaml"
+
+    [[ -f "$source" ]] || \
+        fail "Missing Kubernetes server configuration: $source"
+
+    if sudo cmp -s "$source" "$destination"; then
+        echo "Kubernetes server configuration unchanged."
+        return
+    fi
+
+    if is_server; then
+        if [[ "${RESTART_K3S:-false}" != "true" ]]; then
+            fail "Server configuration changed. Set RESTART_K3S=true to authorize deployment and restart."
+        fi
+    fi
+
+    sudo install -D -m 0600 "$source" "$destination"
+
+    if is_server; then
+        echo "Restarting Kubernetes server..."
+        sudo systemctl restart k3s
+    fi
+}
+
 initialize_kubernetes() {
     echo "Initializing Kubernetes..."
 
@@ -84,6 +112,7 @@ initialize_kubernetes() {
     # Preserve existing cluster membership
     if is_server; then
         echo "Existing control plane detected."
+        configure_kubernetes_server
         sudo systemctl enable --now k3s
         return
     fi
@@ -164,6 +193,8 @@ initialize_kubernetes() {
         esac
     fi
 
+    configure_kubernetes_server
+
     curl -sfL https://get.k3s.io | \
         sudo env \
         -u K3S_URL \
@@ -171,6 +202,13 @@ initialize_kubernetes() {
         -u K3S_TOKEN_FILE \
         INSTALL_K3S_VERSION="$K3S_VERSION" \
         sh -s - server
+}
+
+initialize_networking() {
+    echo "Initializing networking..."
+
+    bash metallb/init.sh
+    bash traefik/init.sh
 }
 
 initialize_storage() {
@@ -238,6 +276,7 @@ initialize_cluster() {
         --for=condition=Ready node/"$(hostname -s)" \
         --timeout=180s
 
+    initialize_networking
     initialize_storage
     initialize_applications
 }

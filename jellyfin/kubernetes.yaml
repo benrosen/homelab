@@ -78,7 +78,7 @@ kind: Service
 metadata:
   name: jellyfin
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: jellyfin
   ports:
