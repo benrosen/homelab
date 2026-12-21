@@ -1,0 +1,13 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rosen-zone
+  namespace: kube-system
+spec:
+  secretName: rosen-zone-tls
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+  dnsNames:
+    - rosen.zone
+    - "*.rosen.zone"
