@@ -11,3 +11,10 @@ spec:
       spec:
         type: LoadBalancer
         allocateLoadBalancerNodePorts: false
+    ports:
+      web:
+        redirections:
+          entryPoint:
+            to: websecure
+            scheme: https
+            permanent: true
