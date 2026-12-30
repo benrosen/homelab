@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 set -euo pipefail
@@ -688,12 +687,114 @@ upgrade() {
     echo "Cluster upgrade complete."
 }
 
+# Cluster shutdown
+
+shutdown_preflight_script() {
+    cat <<'SCRIPT'
+set -euo pipefail
+systemctl is-active --quiet systemd-logind
+read -r type delay < <(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager InhibitDelayMaxUSec)
+[[ "$type" == t && "$delay" =~ ^[0-9]+$ && "$delay" -ge 180000000 ]]
+systemd-inhibit --list --no-pager --no-legend | awk '$1 == "kubelet" && $0 ~ /shutdown/ && $NF == "delay" { found=1 } END { exit !found }'
+SCRIPT
+}
+
+shutdown_cluster() {
+    require_server
+    local dry=false yes=false arg
+    for arg in "$@"; do
+        case "$arg" in
+            --dry-run) dry=true ;;
+            --yes) yes=true ;;
+            *) echo "Unknown shutdown option: $arg" >&2; return 2 ;;
+        esac
+    done
+    sudo -v
+    health_snapshot || return 1
+    kubelet || return 1
+
+    local local_node inventory node ip role i answer probe
+    local_node=$(hostname -s)
+    inventory=$(health_k get nodes -o json | python3 -c '
+import json, sys, ipaddress
+local = sys.argv[1]
+rows = []
+seen = set()
+for n in json.load(sys.stdin)["items"]:
+    name = n["metadata"]["name"]
+    labels = n["metadata"].get("labels", {})
+    server = any("node-role.kubernetes.io/" + r in labels for r in ("control-plane", "master", "etcd"))
+    ips = [a["address"] for a in n["status"]["addresses"] if a["type"] == "InternalIP"]
+    ip = next((x for x in ips if ipaddress.ip_address(x).version == 4), None)
+    if not ip or ip in seen:
+        sys.exit("Missing or duplicate IPv4 address for " + name)
+    seen.add(ip)
+    if name == local and not server:
+        sys.exit("Local node lacks a control-plane role")
+    order = 2 if name == local else 1 if server else 0
+    rows.append((order, name, ip))
+if not any(r[0] == 2 for r in rows):
+    sys.exit("Local hostname does not match a Kubernetes node")
+for order, name, ip in sorted(rows):
+    print(name, ip, ("worker", "server", "local")[order])
+' "$local_node") || return 1
+
+    local -a names=() ips=() roles=()
+    while read -r node ip role; do
+        names+=("$node"); ips+=("$ip"); roles+=("$role")
+    done <<< "$inventory"
+
+    echo "=== SHUTDOWN PLAN ==="
+    printf '%s\n' "$inventory"
+    probe=$(shutdown_preflight_script)
+    for i in "${!names[@]}"; do
+        node=${names[$i]}; ip=${ips[$i]}; role=${roles[$i]}
+        echo "Checking $node..."
+        if [[ "$role" == local ]]; then
+            sudo bash -c "$probe" || return 1
+        else
+            ssh -t -o ConnectTimeout=10 "${SSH_USER}@${ip}" \
+                "test \"\$(hostname -s)\" = '$node' && sudo bash -c $(printf '%q' "$probe")" || return 1
+        fi
+    done
+    if [[ "$dry" == true ]]; then
+        echo "Dry run complete. No shutdown requested."
+        return 0
+    fi
+    if [[ "$yes" == false ]]; then
+        read -r -p 'Power off the entire cluster? Type shutdown: ' answer
+        [[ "$answer" == shutdown ]] || { echo "Cancelled."; return 1; }
+    fi
+    for i in "${!names[@]}"; do
+        node=${names[$i]}; ip=${ips[$i]}; role=${roles[$i]}
+        echo "Requesting graceful poweroff: $node"
+        if [[ "$role" == local ]]; then
+            sudo systemctl poweroff
+            return
+        fi
+        # Schedule through systemd so SSH can acknowledge before poweroff starts.
+        ssh -t -o ConnectTimeout=10 "${SSH_USER}@${ip}" \
+            "test \"\$(hostname -s)\" = '$node' && sudo systemd-run --unit=homelab-poweroff --on-active=10s /usr/bin/systemctl poweroff" || {
+            echo "Shutdown request failed or was not acknowledged on $node; stopping." >&2
+            return 1
+        }
+        echo "Waiting 240 seconds for $node to shut down..."
+        sleep 240
+        if python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0 if s.connect_ex((sys.argv[1],22)) == 0 else 1)' "$ip"; then
+            echo "$node still accepts SSH connections; stopping." >&2
+            return 1
+        fi
+        echo "$node SSH port unreachable (not proof of poweroff)."
+    done
+}
+
 usage() {
     cat <<'EOF'
 Usage: homelab <command> [args]
 
 Commands:
     upgrade          Upgrade all cluster nodes
+    shutdown [--dry-run|--yes]  Gracefully power off cluster
     discover         Discover physical nodes
     pressure         Physical node resource metrics
     nodes            Kubernetes nodes
@@ -737,6 +838,7 @@ fi
 
 case "$command" in
     upgrade)  upgrade ;;
+    shutdown) shutdown_cluster "$@" ;;
     discover) discover ;;
     pressure) pressure ;;
     nodes)    nodes "$@" ;;
