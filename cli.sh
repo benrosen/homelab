@@ -187,17 +187,12 @@ upgrade() {
 
     while read -r node ip; do
         ip="${ip%%,*}"
-        
+
         [[ -n "$node" ]] || continue
         [[ "$node" != "$local_node" ]] || continue
 
         if [[ -z "$ip" || "$ip" == "<none>" ]]; then
             echo "No internal IP for $node." >&2
-            return 1
-        fi
-
-        if ! fetch_metrics "$ip" >/dev/null 2>&1; then
-            echo "Node exporter unreachable on $node ($ip)." >&2
             return 1
         fi
 
