@@ -186,6 +186,8 @@ upgrade() {
     local -a worker_ips=()
 
     while read -r node ip; do
+        ip="${ip%%,*}"
+        
         [[ -n "$node" ]] || continue
         [[ "$node" != "$local_node" ]] || continue
 
