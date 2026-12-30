@@ -3,8 +3,21 @@
 set -euo pipefail
 
 NETWORK_PREFIX="${NETWORK_PREFIX:-192.168.1}"
+SSH_USER="${SSH_USER:-$(id -un)}"
+
+is_server() {
+    systemctl cat k3s.service >/dev/null 2>&1
+}
+
+require_server() {
+    if ! is_server; then
+        echo "This command requires a control-plane node." >&2
+        exit 1
+    fi
+}
 
 k() {
+    require_server
     sudo k3s kubectl "$@"
 }
 
@@ -103,6 +116,8 @@ pressure() {
 }
 
 health() {
+    require_server
+
     echo "=== NODES ==="
     nodes
 
@@ -115,11 +130,134 @@ health() {
     pods
 }
 
+check_health() {
+    echo "Checking Kubernetes nodes..."
+
+    k wait \
+        --for=condition=Ready \
+        nodes --all \
+        --timeout=300s
+
+    echo "Checking Longhorn volumes..."
+
+    local unhealthy
+
+    unhealthy=$(k -n longhorn-system get volumes \
+        --no-headers \
+        -o custom-columns='NAME:.metadata.name,STATE:.status.state,HEALTH:.status.robustness' |
+        awk '
+            $3 != "healthy" &&
+            !($2 == "detached" && $3 == "unknown") {
+                print
+            }
+        ')
+
+    if [[ -n "$unhealthy" ]]; then
+        echo "Unhealthy Longhorn volumes:" >&2
+        echo "$unhealthy" >&2
+        echo "Upgrade aborted." >&2
+        return 1
+    fi
+}
+
+upgrade() {
+    require_server
+
+    sudo -v
+
+    cd "$(dirname "$(realpath "$0")")"
+
+    local local_node
+    local node ip
+    local inventory
+    local revision
+
+    local_node=$(hostname -s)
+
+    check_health
+
+    echo
+    echo "=== DISCOVERING WORKERS ==="
+
+    inventory=$(k get nodes --no-headers \
+        -o custom-columns='NAME:.metadata.name,IP:.status.addresses[?(@.type=="InternalIP")].address')
+
+    local -a worker_names=()
+    local -a worker_ips=()
+
+    while read -r node ip; do
+        [[ -n "$node" ]] || continue
+        [[ "$node" != "$local_node" ]] || continue
+
+        if [[ -z "$ip" || "$ip" == "<none>" ]]; then
+            echo "No internal IP for $node." >&2
+            return 1
+        fi
+
+        if ! fetch_metrics "$ip" >/dev/null 2>&1; then
+            echo "Node exporter unreachable on $node ($ip)." >&2
+            return 1
+        fi
+
+        worker_names+=("$node")
+        worker_ips+=("$ip")
+
+        echo "$node ($ip)"
+    done <<< "$inventory"
+
+    echo
+    echo "=== UPDATING REPOSITORY ==="
+
+    git pull --ff-only
+
+    revision=$(git rev-parse HEAD)
+
+    echo "Target revision: $revision"
+
+    local i
+
+    for i in "${!worker_names[@]}"; do
+        node="${worker_names[$i]}"
+        ip="${worker_ips[$i]}"
+
+        echo
+        echo "=== UPGRADING $node ($ip) ==="
+
+        ssh -t \
+            -o ConnectTimeout=10 \
+            "${SSH_USER}@${ip}" \
+            "cd ~/homelab &&
+             git pull --ff-only &&
+             test \"\$(git rev-parse HEAD)\" = '$revision' &&
+             bash init.sh"
+
+        echo
+        echo "=== VERIFYING $node ==="
+
+        check_health
+    done
+
+    echo
+    echo "=== UPGRADING $local_node ==="
+
+    bash init.sh
+
+    echo
+    echo "=== FINAL HEALTH CHECK ==="
+
+    check_health
+    health
+
+    echo
+    echo "Cluster upgrade complete."
+}
+
 usage() {
     cat <<'EOF'
 Usage: homelab <command> [args]
 
 Commands:
+    upgrade     Upgrade all cluster nodes
     discover    Discover physical nodes
     pressure    Physical node resource metrics
     nodes       Kubernetes nodes
@@ -142,6 +280,7 @@ if (( $# > 0 )); then
 fi
 
 case "$command" in
+    upgrade)  upgrade ;;
     discover) discover ;;
     pressure) pressure ;;
     nodes)    nodes "$@" ;;

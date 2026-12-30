@@ -58,14 +58,19 @@ initialize_node() {
     sudo apt update
 
     sudo apt install -y \
+        git \
         curl \
         ca-certificates \
+        openssh-server \
+        openssh-client \
         open-iscsi \
         nfs-common \
         smartmontools \
         cryptsetup \
         procps \
         prometheus-node-exporter
+
+    sudo systemctl enable --now ssh
 
     echo "Configuring kernel limits..."
 
@@ -83,6 +88,7 @@ EOF
 
     sudo modprobe iscsi_tcp
     sudo modprobe dm_crypt
+
     sudo systemctl enable --now iscsid
 
     initialize_node_exporter
@@ -319,6 +325,7 @@ if is_server; then
     initialize_cli
     initialize_cluster
 elif is_agent; then
+    sudo rm -f /usr/local/bin/homelab
     echo "Worker node: skipping cluster initialization."
 else
     fail "Unable to determine node role."
