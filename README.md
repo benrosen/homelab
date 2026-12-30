@@ -32,8 +32,8 @@ Developers use Git. Merges trigger deployments.
 5. Configure the installation using the OS Config
 
 ```text
-hostname        e.g. mini-0, mini-1, etc.
-domain          rosen.zone
+hostname        e.g. mini-0, mini-1, mini-2, tc-0, etc.
+domain          home.arpa
 root password   <leave blank>
 username        ben
 password        <contact ben for password>
