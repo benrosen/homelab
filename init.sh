@@ -52,6 +52,41 @@ EOF
     sudo systemctl restart prometheus-node-exporter
 }
 
+initialize_power_recovery() {
+    local chipset
+
+    chipset=$(sudo setpci -s 00:1f.0 0.w 2.w 2>/dev/null |
+        paste -sd ':' -)
+
+    case "$chipset" in
+        8086:9c43|8086:1c49)
+            echo "Configuring automatic power restoration..."
+            ;;
+        *)
+            echo "Skipping unsupported power recovery chipset."
+            return 0
+            ;;
+    esac
+
+    sudo tee /etc/systemd/system/homelab-power-recovery.service \
+        >/dev/null <<'EOF'
+[Unit]
+Description=Enable automatic power restoration
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/setpci -s 00:1f.0 0xa4.b=00:01
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    sudo systemctl daemon-reload
+    sudo systemctl enable homelab-power-recovery.service
+    sudo systemctl restart homelab-power-recovery.service
+}
+
 initialize_node() {
     echo "Initializing node..."
 
@@ -92,6 +127,7 @@ EOF
     sudo systemctl enable --now iscsid
 
     initialize_node_exporter
+    initialize_power_recovery
 }
 
 configure_kubernetes_server() {
