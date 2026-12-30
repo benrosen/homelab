@@ -41,6 +41,17 @@ discover_cluster() {
     wait
 }
 
+initialize_node_exporter() {
+    echo "Initializing native node-exporter..."
+
+    sudo tee /etc/default/prometheus-node-exporter >/dev/null <<'EOF'
+ARGS="--web.listen-address=:9100 --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/kubelet|var/lib/rancher/k3s)($|/)"
+EOF
+
+    sudo systemctl enable prometheus-node-exporter
+    sudo systemctl restart prometheus-node-exporter
+}
+
 initialize_node() {
     echo "Initializing node..."
 
@@ -53,7 +64,8 @@ initialize_node() {
         nfs-common \
         smartmontools \
         cryptsetup \
-        procps
+        procps \
+        prometheus-node-exporter
 
     echo "Configuring kernel limits..."
 
@@ -72,6 +84,8 @@ EOF
     sudo modprobe iscsi_tcp
     sudo modprobe dm_crypt
     sudo systemctl enable --now iscsid
+
+    initialize_node_exporter
 }
 
 configure_kubernetes_server() {
@@ -204,6 +218,18 @@ initialize_kubernetes() {
         sh -s - server
 }
 
+initialize_cli() {
+    echo "Initializing homelab CLI..."
+
+    [[ -f cli.sh ]] || fail "Missing cli.sh"
+
+    chmod +x cli.sh
+
+    sudo ln -sfnT \
+        "$(realpath cli.sh)" \
+        /usr/local/bin/homelab
+}
+
 initialize_networking() {
     echo "Initializing networking..."
 
@@ -264,7 +290,6 @@ initialize_applications() {
 
     bash loki/init.sh
     bash alloy/init.sh
-    bash node-exporter/init.sh
     bash prometheus/init.sh
     bash grafana/init.sh
 
@@ -291,6 +316,7 @@ initialize_node
 initialize_kubernetes
 
 if is_server; then
+    initialize_cli
     initialize_cluster
 elif is_agent; then
     echo "Worker node: skipping cluster initialization."
