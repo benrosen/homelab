@@ -135,7 +135,7 @@ health_k() {
 health_snapshot() (
     local tmp
 
-    tmp=$(mktemp -d)
+    tmp=$(mktemp -d) || return 2
     trap 'rm -rf "$tmp"' EXIT
 
     echo "=== CLUSTER HEALTH ==="
@@ -484,10 +484,112 @@ check_health() {
     done
 }
 
+# Kubelet configuration
+
+kubelet_config() {
+    local node="${1:-$(hostname -s)}"
+
+    health_k get --raw="/api/v1/nodes/${node}/proxy/configz"
+}
+
+verify_kubelet() {
+    local node="$1"
+    local config
+
+    config=$(kubelet_config "$node") || return 1
+
+    python3 -c '
+import json
+import sys
+
+node = sys.argv[1]
+config = json.load(sys.stdin)["kubeletconfig"]
+
+expected = {
+    "shutdownGracePeriod": "3m0s",
+    "shutdownGracePeriodCriticalPods": "1m0s",
+}
+
+valid = True
+
+for key, value in expected.items():
+    actual = config.get(key)
+
+    if actual == value:
+        print(f"[ OK ] {node}: {key}={actual}")
+    else:
+        print(
+            f"[FAIL] {node}: {key}={actual}, expected {value}",
+            file=sys.stderr,
+        )
+        valid = False
+
+sys.exit(0 if valid else 1)
+' "$node" <<< "$config"
+}
+
+wait_for_kubelet() {
+    local node="$1"
+    local deadline=$((SECONDS + HEALTH_TIMEOUT))
+
+    echo "Waiting for effective kubelet configuration on $node..."
+
+    while true; do
+        if verify_kubelet "$node"; then
+            return 0
+        fi
+
+        if (( SECONDS >= deadline )); then
+            echo "Kubelet verification failed on $node." >&2
+            return 1
+        fi
+
+        sleep "$HEALTH_INTERVAL"
+    done
+}
+
+kubelet() {
+    local node
+
+    if (( $# > 0 )); then
+        verify_kubelet "$1"
+        return
+    fi
+
+    local inventory
+    local result=0
+
+    inventory=$(health_k get nodes \
+        --no-headers \
+        -o custom-columns='NAME:.metadata.name') || return 2
+
+    while read -r node; do
+        [[ -n "$node" ]] || continue
+
+        echo "=== $node ==="
+        verify_kubelet "$node" || result=1
+        echo
+    done <<< "$inventory"
+
+    return "$result"
+}
+
+# Cluster upgrades
+
 upgrade() {
     require_server
 
     sudo -v
+
+    local restart_k3s="${RESTART_K3S:-false}"
+
+    case "$restart_k3s" in
+        true|false) ;;
+        *)
+            echo "RESTART_K3S must be true or false." >&2
+            return 1
+            ;;
+    esac
 
     cd "$(dirname "$(realpath "$0")")"
 
@@ -497,6 +599,8 @@ upgrade() {
     local revision
 
     local_node=$(hostname -s)
+
+    echo "K3s restart authorization: $restart_k3s"
 
     check_health
 
@@ -550,10 +654,14 @@ upgrade() {
             "cd ~/homelab &&
              git pull --ff-only &&
              test \"\$(git rev-parse HEAD)\" = '$revision' &&
-             bash init.sh"
+             RESTART_K3S='$restart_k3s' bash init.sh"
 
         echo
         echo "=== VERIFYING $node ==="
+
+        if [[ -f k3s/kubelet.yaml ]]; then
+            wait_for_kubelet "$node"
+        fi
 
         check_health
     done
@@ -561,7 +669,14 @@ upgrade() {
     echo
     echo "=== UPGRADING $local_node ==="
 
-    bash init.sh
+    RESTART_K3S="$restart_k3s" bash init.sh
+
+    echo
+    echo "=== VERIFYING $local_node ==="
+
+    if [[ -f k3s/kubelet.yaml ]]; then
+        wait_for_kubelet "$local_node"
+    fi
 
     echo
     echo "=== FINAL HEALTH CHECK ==="
@@ -591,6 +706,7 @@ Commands:
     health           Evaluate cluster health
     health --watch   Continuously monitor cluster health
     health --verbose Include detailed resource listings
+    kubelet [node]   Verify effective kubelet configuration
     kubectl          Raw kubectl passthrough
     help             Show this message
 
@@ -606,6 +722,10 @@ Environment variables:
     HEALTH_TIMEOUT    Default: 300 seconds
     API_TIMEOUT       Default: 10s
     EXPECTED_NODES    Default: mini-0 mini-1 mini-2
+    RESTART_K3S       Default: false
+
+Authorize Kubernetes configuration changes and restarts:
+    RESTART_K3S=true homelab upgrade
 EOF
 }
 
@@ -627,6 +747,7 @@ case "$command" in
     settings) settings "$@" ;;
     events)   events "$@" ;;
     health)   health "$@" ;;
+    kubelet)  kubelet "$@" ;;
     kubectl)  k "$@" ;;
     help|-h|--help) usage ;;
     *)

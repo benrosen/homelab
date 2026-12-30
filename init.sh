@@ -7,6 +7,8 @@ cd "$(dirname "$0")"
 K3S_VERSION="${K3S_VERSION:-v1.37.2+k3s1}"
 NETWORK_PREFIX="${NETWORK_PREFIX:-192.168.1}"
 
+K3S_CONFIG_CHANGED=false
+
 fail() {
     echo "Error: $*" >&2
     exit 1
@@ -103,6 +105,8 @@ initialize_node() {
         smartmontools \
         cryptsetup \
         procps \
+        pciutils \
+        python3 \
         prometheus-node-exporter
 
     sudo systemctl enable --now ssh
@@ -130,32 +134,68 @@ EOF
     initialize_power_recovery
 }
 
-configure_kubernetes_server() {
-    echo "Configuring Kubernetes server..."
+require_restart_authorization() {
+    if is_server || is_agent; then
+        if [[ "${RESTART_K3S:-false}" != "true" ]]; then
+            fail "Kubernetes configuration changed. Set RESTART_K3S=true to authorize deployment and restart."
+        fi
+    fi
+}
 
-    local source="k3s/config.yaml"
-    local destination="/etc/rancher/k3s/config.yaml"
+install_kubernetes_config() {
+    local source="$1"
+    local destination="$2"
+    local mode="$3"
 
     [[ -f "$source" ]] || \
-        fail "Missing Kubernetes server configuration: $source"
+        fail "Missing configuration: $source"
 
     if sudo cmp -s "$source" "$destination"; then
-        echo "Kubernetes server configuration unchanged."
+        echo "$source unchanged."
         return
     fi
 
-    if is_server; then
-        if [[ "${RESTART_K3S:-false}" != "true" ]]; then
-            fail "Server configuration changed. Set RESTART_K3S=true to authorize deployment and restart."
-        fi
+    require_restart_authorization
+
+    sudo install -D -m "$mode" "$source" "$destination"
+
+    K3S_CONFIG_CHANGED=true
+
+    echo "Installed $destination"
+}
+
+configure_kubelet() {
+    echo "Configuring kubelet..."
+
+    install_kubernetes_config \
+        "k3s/kubelet.yaml" \
+        "/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-homelab.conf" \
+        "0644"
+}
+
+configure_kubernetes_server() {
+    echo "Configuring Kubernetes server..."
+
+    install_kubernetes_config \
+        "k3s/config.yaml" \
+        "/etc/rancher/k3s/config.yaml" \
+        "0600"
+}
+
+activate_kubernetes_service() {
+    local service="$1"
+
+    sudo systemctl enable "$service"
+
+    if [[ "$K3S_CONFIG_CHANGED" == "true" ]]; then
+        echo "Restarting $service to apply configuration..."
+        sudo systemctl restart "$service"
+    else
+        sudo systemctl start "$service"
     fi
 
-    sudo install -D -m 0600 "$source" "$destination"
-
-    if is_server; then
-        echo "Restarting Kubernetes server..."
-        sudo systemctl restart k3s
-    fi
+    sudo systemctl is-active --quiet "$service" || \
+        fail "$service is not active."
 }
 
 initialize_kubernetes() {
@@ -165,17 +205,32 @@ initialize_kubernetes() {
         fail "Conflicting K3s installations detected."
     fi
 
-    # Preserve existing cluster membership
+    # Validate configuration before making changes.
+    [[ -f k3s/kubelet.yaml ]] || \
+        fail "Missing k3s/kubelet.yaml"
+
+    if is_server; then
+        [[ -f k3s/config.yaml ]] || \
+            fail "Missing k3s/config.yaml"
+    fi
+
+    # Preserve existing cluster membership.
     if is_server; then
         echo "Existing control plane detected."
+
+        configure_kubelet
         configure_kubernetes_server
-        sudo systemctl enable --now k3s
+        activate_kubernetes_service k3s
+
         return
     fi
 
     if is_agent; then
         echo "Existing worker detected."
-        sudo systemctl enable --now k3s-agent
+
+        configure_kubelet
+        activate_kubernetes_service k3s-agent
+
         return
     fi
 
@@ -183,7 +238,7 @@ initialize_kubernetes() {
         fail "Unrecognized K3s installation."
     fi
 
-    # Discover an existing cluster
+    # Discover an existing cluster.
     echo "Discovering Kubernetes servers..."
 
     local discovered
@@ -200,7 +255,7 @@ initialize_kubernetes() {
         fail "Multiple servers discovered."
     fi
 
-    # Join an existing cluster
+    # Join an existing cluster.
     if (( ${#servers[@]} == 1 )); then
         local server="${servers[0]}"
         local token="${K3S_TOKEN:-}"
@@ -217,6 +272,8 @@ initialize_kubernetes() {
         [[ "$token" == K10*::* ]] || \
             fail "Secure cluster token required."
 
+        configure_kubelet
+
         curl -sfL https://get.k3s.io | \
             sudo env \
             INSTALL_K3S_VERSION="$K3S_VERSION" \
@@ -229,7 +286,7 @@ initialize_kubernetes() {
         return
     fi
 
-    # Create a new cluster only with explicit authorization
+    # Create a new cluster only with explicit authorization.
     echo "No existing cluster discovered."
 
     if [[ -n "${K3S_TOKEN:-}" ]]; then
@@ -249,6 +306,7 @@ initialize_kubernetes() {
         esac
     fi
 
+    configure_kubelet
     configure_kubernetes_server
 
     curl -sfL https://get.k3s.io | \
